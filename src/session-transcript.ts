@@ -102,10 +102,10 @@ export function recordedToolResults(records: readonly RecordEntry[], recordedDig
 	return results;
 }
 
-/** The suffix was emitted independently, so link its first root to the kept
- * boundary. Every other field, including sibling parents, stays unchanged. */
 export function savePrefixSession(session: Session, prefix: readonly JsonlRecord[], parentUuid: string): number {
-	const kept = prefix.map((record) => ({ ...record, sessionId: session.sessionId }));
+	// A copied checkpoint can make Claude Code resume another branch and skip the suffix.
+	const kept = prefix.filter((record) => record.type !== "last-prompt").map((record) => ({ ...record, sessionId: session.sessionId }));
+	// Relinking any record after the first would change its parent within the suffix.
 	const suffix = session.records.map((record, index) => index === 0 ? { ...record, parentUuid } : record);
 	mkdirSync(dirname(session.jsonlPath), { recursive: true });
 	writeFileSync(session.jsonlPath, [...kept, ...suffix].map((record) => JSON.stringify(record) + "\n").join(""), { flag: "wx" });
